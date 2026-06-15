@@ -1,0 +1,70 @@
+name: Build and Deploy ECS
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  AWS_REGION: ap-south-1
+  ECR_REPOSITORY: fastapi-app
+  ECS_CLUSTER: fastapi-cluster
+  ECS_SERVICE: fastapi-service
+  ECS_TASK_DEFINITION: task-definition.json
+  CONTAINER_NAME: fastapi-container
+
+jobs:
+  deploy:
+
+    runs-on: ubuntu-latest
+
+    steps:
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::293033346072:role/GitHubActions-ECS-ECR-Role
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login to ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build Docker Image
+        run: |
+          docker build \
+          -t $ECR_REPOSITORY:${{ github.run_number }} .
+
+      - name: Tag Docker Image
+        run: |
+          docker tag \
+          $ECR_REPOSITORY:${{ github.run_number }} \
+          293033346072.dkr.ecr.ap-south-1.amazonaws.com/$ECR_REPOSITORY:${{ github.run_number }}
+
+      - name: Push Docker Image
+        run: |
+          docker push \
+          293033346072.dkr.ecr.ap-south-1.amazonaws.com/$ECR_REPOSITORY:${{ github.run_number }}
+
+      - name: Render ECS Task Definition
+        id: task-def
+        uses: aws-actions/amazon-ecs-render-task-definition@v1
+        with:
+          task-definition: task-definition.json
+          container-name: fastapi-container
+          image: 293033346072.dkr.ecr.ap-south-1.amazonaws.com/fastapi-app:${{ github.run_number }}
+
+      - name: Deploy ECS Service
+        uses: aws-actions/amazon-ecs-deploy-task-definition@v2
+        with:
+          task-definition: ${{ steps.task-def.outputs.task-definition }}
+          service: fastapi-service
+          cluster: fastapi-cluster
+          wait-for-service-stability: true

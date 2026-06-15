@@ -51,16 +51,15 @@ def home():
     </head>
     <body>
         <div class="container">
-            <h1>🚀 Flask Application on Amazon ECS</h1>
-
-            <h2>Successfully Deployed!</h2>
+          <h1> Flask App Running on ECS!</h1>
+            <h2>Version 2 (changes done as per anjali )</h2>
 
             <p>
                 Docker + GitHub Actions + ECR + ECS Fargate + ALB
             </p>
 
             <div class="badge">
-                CI/CD Pipeline Active ✅
+                CI/CD Pipeline Active 
             </div>
 
             <p style="margin-top:30px;">
